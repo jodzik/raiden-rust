@@ -149,6 +149,8 @@ pub fn nfill(ndata: usize) -> usize {
 mod tests {
     use super::*;
 
+    const ZERO_KEY: [u8; KEY_SIZE] = [0; KEY_SIZE];
+    const TEST_KEY: [u8; KEY_SIZE] = [0x35, 0x87, 0xb2, 0x62, 0xd1, 0x03, 0xe1, 0xa5, 0xb2, 0xe3, 0xc9, 0xd8, 0xa9, 0x4d, 0xde, 0xcf];
     const KEY: [u8; KEY_SIZE] = [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15];
 
     #[test]
@@ -173,7 +175,7 @@ mod tests {
     fn try_encrypt_half_block() -> Result<(), Error> {
         const DATA: [u8;4] = [0, 1, 2, 3];
         let encrypted = encode(&KEY, &DATA);
-        assert_eq!(Result::Err(Error::DataNotMultipleOfBlockSize), encrypted);
+        assert_eq!(Result::Err(Error::DataNotMultipleOfBlockSize(4)), encrypted);
         Ok(())
     }
 
@@ -182,7 +184,18 @@ mod tests {
         const KEY: [u8; KEY_SIZE - 1] = [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14];
         const DATA: [u8;8] = [0, 1, 2, 3, 4, 5, 6, 7];
         let encrypted = encode(&KEY, &DATA);
-        assert_eq!(Result::Err(Error::KeyIncorrectSize), encrypted);
+        assert_eq!(Result::Err(Error::KeyIncorrectSize(KEY_SIZE - 1)), encrypted);
+        Ok(())
+    }
+
+    #[test]
+    fn diff_keys_diff_result() -> Result<(), Error> {
+        const DATA: [u8;8] = [0, 1, 2, 3, 4, 5, 6, 7];
+        let result1 = encode(&TEST_KEY, &DATA)?;
+        let result2 = encode(&ZERO_KEY, &DATA)?;
+        println!("result1={result1:?}");
+        println!("result2={result1:?}");
+        assert_ne!(result1, result2);
         Ok(())
     }
 }
